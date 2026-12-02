@@ -39,6 +39,10 @@ if ! rg -q 'notify_managed_completion' "$source_dir/codex-rs/tui/src/tui.rs"; th
     git -C "$source_dir" apply --check "$setup_dir/codex-notifications.patch"
     git -C "$source_dir" apply "$setup_dir/codex-notifications.patch"
 fi
+if ! rg -q 'A native app avoids Ghostty' "$source_dir/codex-rs/tui/src/tui.rs"; then
+    git -C "$source_dir" apply --check "$setup_dir/codex-native-notifications.patch"
+    git -C "$source_dir" apply "$setup_dir/codex-native-notifications.patch"
+fi
 # Cargo resolves the unused V8 host workspace member too. Its Git source recursively
 # fetches Chromium submodules. Use the identical checked-out source for metadata;
 # the CLI uses the official separately packaged code-mode host executable.

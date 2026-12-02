@@ -7,10 +7,12 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import sys
 from codex_package import find_package
 from setup_support import VERSIONS, install_launchers
 
 setup = Path(__file__).resolve().parent
+subprocess.run([sys.executable, setup / 'install-codex-notifier.py'], check=True)
 version = VERSIONS['codex']
 built = setup / '.build/codex-image-preview-src/codex-rs/target/dev-small/codex'
 package = find_package()

@@ -13,6 +13,7 @@ jobs:
         run: |
           mkdir -p .build
           swiftc broot-trash.swift -o .build/broot-trash
+          swiftc -O codex-notifier.swift -o .build/codex-notifier
       - name: Portable installation and file operations
         run: python3 -m unittest -v test_setup test_codex_notifications test_broot_actions test_broot_file_import.FileImportTests
       - name: Preview install destinations

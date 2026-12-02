@@ -47,6 +47,10 @@ def managed_paths(home):
         '.zshrc', '.local/bin/codex', '.local/bin/tmux', '.local/bin/tmux-balanced',
         '.local/bin/ghostty-setup', '.config/broot/broot-copy-hotkey',
         '.config/ghostty-setup/notifications',
+        '.local/share/ghostty-setup/Codex Notifications.app/Contents/Info.plist',
+        '.local/share/ghostty-setup/Codex Notifications.app/Contents/MacOS/codex-notify',
+        '.local/share/ghostty-setup/Codex Notifications.app/Contents/Resources/source.sha256',
+        '.local/share/ghostty-setup/Codex Notifications.app/Contents/_CodeSignature/CodeResources',
         '.config/broot/broot-trash', 'Library/Fonts/broot-vscode.ttf']]
 
 
@@ -114,6 +118,7 @@ def install(args):
             build(component, args.rebuild)
     print('Backup:', backup(home), flush=True)
     install_configs(home)
+    run([sys.executable, ROOT / 'install-codex-notifier.py'], cwd=ROOT)
     if args.full:
         for script in ['install-tmux-balanced.py', 'install-broot-folders.py', 'install-codex-image-preview.py']:
             run([sys.executable, ROOT / script], cwd=ROOT)
