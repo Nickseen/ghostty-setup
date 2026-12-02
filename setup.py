@@ -36,6 +36,7 @@ def config_files(home):
         'skins/white.hjson': '.config/broot/skins/white.hjson',
         'codex-shell.zsh': '.config/ghostty-setup/codex-shell.zsh',
         'codex-reset-countdown.py': '.config/ghostty-setup/codex-reset-countdown.py',
+        'codex-notifications.py': '.config/ghostty-setup/codex-notifications.py',
         'broot-launch.zsh': '.local/bin/broot',
     }
     return [(ROOT / source, home / target) for source, target in mappings.items()]
@@ -45,6 +46,7 @@ def managed_paths(home):
     return [p for _, p in config_files(home)] + [home / x for x in [
         '.zshrc', '.local/bin/codex', '.local/bin/tmux', '.local/bin/tmux-balanced',
         '.local/bin/ghostty-setup', '.config/broot/broot-copy-hotkey',
+        '.config/ghostty-setup/notifications',
         '.config/broot/broot-trash', 'Library/Fonts/broot-vscode.ttf']]
 
 
@@ -78,6 +80,9 @@ def install_configs(home):
     codex = home / '.codex/config.toml'
     if not codex.exists():
         atomic_write(codex, (ROOT / 'codex-tui.toml').read_text(), 0o600)
+    notifications = home / '.config/ghostty-setup/notifications'
+    if not notifications.exists():
+        atomic_write(notifications, 'on\n', 0o600)
 
 
 def build(component, force=False):

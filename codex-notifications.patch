@@ -1,0 +1,82 @@
+diff --git a/codex-rs/tui/src/notifications/mod.rs b/codex-rs/tui/src/notifications/mod.rs
+--- a/codex-rs/tui/src/notifications/mod.rs
++++ b/codex-rs/tui/src/notifications/mod.rs
+@@ -134,3 +134,30 @@
+         }
+     }
+ }
++
++/// A shared file gives every managed pane an immediate completion-only switch.
++/// None preserves upstream behavior outside the installed setup.
++pub(crate) fn managed_completion_setting(path: &std::path::Path) -> Option<bool> {
++    std::fs::read_to_string(path)
++        .ok()
++        .map(|text| text.trim() == "on")
++}
++
++#[cfg(test)]
++mod managed_completion_tests {
++    #[test]
++    fn completion_switch_changes_without_restarting_clients() {
++        let dir = tempfile::tempdir().unwrap();
++        let path = dir.path().join("notifications");
++        assert_eq!(super::managed_completion_setting(&path), None);
++        for (text, expected) in [
++            ("on\n", true),
++            ("off\n", false),
++            ("on\n", true),
++            ("invalid", false),
++        ] {
++            std::fs::write(&path, text).unwrap();
++            assert_eq!(super::managed_completion_setting(&path), Some(expected));
++        }
++    }
++}
+diff --git a/codex-rs/tui/src/chatwidget/notifications.rs b/codex-rs/tui/src/chatwidget/notifications.rs
+--- a/codex-rs/tui/src/chatwidget/notifications.rs
++++ b/codex-rs/tui/src/chatwidget/notifications.rs
+@@ -18,7 +18,11 @@
+ 
+     pub(crate) fn maybe_post_pending_notification(&mut self, tui: &mut crate::tui::Tui) {
+         if let Some(notif) = self.pending_notification.take() {
+-            tui.notify(notif.display());
++            if matches!(notif, Notification::AgentTurnComplete { .. }) {
++                tui.notify_managed_completion(&notif.display());
++            } else {
++                tui.notify(notif.display());
++            }
+         }
+     }
+ }
+diff --git a/codex-rs/tui/src/tui.rs b/codex-rs/tui/src/tui.rs
+--- a/codex-rs/tui/src/tui.rs
++++ b/codex-rs/tui/src/tui.rs
+@@ -1158,6 +1158,28 @@
+ 
+     /// Emit a desktop notification now if the terminal is unfocused.
+     /// Returns true if a notification was posted.
++    pub(crate) fn notify_managed_completion(&mut self, message: &str) -> bool {
++        let setting = std::env::var_os("HOME").and_then(|home| {
++            crate::notifications::managed_completion_setting(
++                &std::path::PathBuf::from(home).join(".config/ghostty-setup/notifications"),
++            )
++        });
++        match setting {
++            Some(false) => false,
++            Some(true) => {
++                // Explicit OSC 9 avoids falling back to a bell inside tmux.
++                let mut backend = detect_backend(NotificationMethod::Osc9);
++                if let Err(error) = backend.notify(message) {
++                    tracing::warn!(%error, "managed completion notification failed");
++                    false
++                } else {
++                    true
++                }
++            }
++            None => self.notify(message),
++        }
++    }
++
+     pub fn notify(&mut self, message: impl AsRef<str>) -> bool {
+         let terminal_focused = self.is_terminal_focused();
+         if !should_emit_notification(self.notification_condition, terminal_focused) {
